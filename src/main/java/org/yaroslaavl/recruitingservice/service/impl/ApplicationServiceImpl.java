@@ -33,6 +33,7 @@ import org.yaroslaavl.recruitingservice.feignClient.dto.UserFeignDto;
 import org.yaroslaavl.recruitingservice.mapper.ApplicationMapper;
 import org.yaroslaavl.recruitingservice.service.ApplicationService;
 import org.yaroslaavl.recruitingservice.service.SecurityContextService;
+import org.yaroslaavl.recruitingservice.service.outbox.DomainEventPublisher;
 import org.yaroslaavl.recruitingservice.util.NotificationStore;
 
 import java.time.LocalDateTime;
@@ -51,7 +52,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ApplicationHistoryRepository applicationHistoryRepository;
     private final VacancyRepository vacancyRepository;
     private final ApplicationMapper applicationMapper;
-    private final RecruitingAppNotificationEventPublisher publisher;
+    private final DomainEventPublisher publisher;
 
     private static final Map<RecruitingSystemStatus, EnumSet<RecruitingSystemStatus>> ALLOWED_STATUSES = Map.of(
             RecruitingSystemStatus.NEW, EnumSet.noneOf(RecruitingSystemStatus.class),
@@ -96,8 +97,8 @@ public class ApplicationServiceImpl implements ApplicationService {
         Vacancy vacancy = vacancyRepository.findById(vacancyApplicationRequestDto.vacancyId()).orElseThrow(
                 () -> new EntityNotFoundException("Vacancy with id: " + vacancyApplicationRequestDto.vacancyId() + " not found"));
 
-        if (vacancy.getStatus() == VacancyStatus.ARCHIVED) {
-            throw new RuntimeException("Vacancy is archived");
+        if (vacancy.getStatus() != VacancyStatus.ENABLED) {
+            throw new VacancyIsNotActiveException("Vacancy is not active");
         }
 
         Optional<Application> optionalApplication = applicationRepository.findByVacancyIdAndCandidateId(
@@ -153,7 +154,7 @@ public class ApplicationServiceImpl implements ApplicationService {
             applicationHistoryChanger(newApplication, RecruitingSystemStatus.NEW, true);
         }
 
-        publisher.publishInAppNotification(NotificationStore.inAppNotification(null, candidateKeyId, String.valueOf(applicationSendId), "APPLICATION_SUBMITTED", Map.of("vacancyTitle", vacancy.getTitle(), "submittedAt",  LocalDateTime.now().toString())));
+        publisher.saveEvent(NotificationStore.inAppNotification(null, candidateKeyId, String.valueOf(applicationSendId), "APPLICATION_SUBMITTED", Map.of("vacancyTitle", vacancy.getTitle(), "submittedAt",  LocalDateTime.now().toString())));
     }
 
     /**
@@ -274,13 +275,13 @@ public class ApplicationServiceImpl implements ApplicationService {
         if (isApproved) {
             application.getVacancy().setStatus(VacancyStatus.ARCHIVED);
             vacancyRepository.save(application.getVacancy());
-            publisher.publishInAppNotification(NotificationStore.inAppNotification(null, application.getCandidateId(), String.valueOf(application.getId()), "APPLICATION_APPROVED",
+            publisher.saveEvent(NotificationStore.inAppNotification(null, application.getCandidateId(), String.valueOf(application.getId()), "APPLICATION_APPROVED",
                     Map.of("vacancyTitle", application.getVacancy().getTitle(),
                             "approvedAt", LocalDateTime.now().toString())));
         }
 
         if (!isApproved) {
-            publisher.publishInAppNotification(NotificationStore.inAppNotification(null, application.getCandidateId(), String.valueOf(application.getId()), "APPLICATION_STATUS_CHANGED",
+            publisher.saveEvent(NotificationStore.inAppNotification(null, application.getCandidateId(), String.valueOf(application.getId()), "APPLICATION_STATUS_CHANGED",
                     Map.of("vacancyTitle", application.getVacancy().getTitle(),
                             "oldStatus", application.getStatus().toString(),
                             "newStatus", newStatus.toString(),

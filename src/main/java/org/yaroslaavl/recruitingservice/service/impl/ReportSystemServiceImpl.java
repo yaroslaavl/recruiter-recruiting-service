@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.yaroslaavl.recruitingservice.broker.RecruitingAppNotificationEventPublisher;
 import org.yaroslaavl.recruitingservice.database.entity.ReportSystem;
 import org.yaroslaavl.recruitingservice.database.entity.Vacancy;
 import org.yaroslaavl.recruitingservice.database.entity.enums.Credentials;
@@ -27,6 +26,7 @@ import org.yaroslaavl.recruitingservice.dto.response.ReportSystemLimitInfo;
 import org.yaroslaavl.recruitingservice.feignClient.user.UserFeignClient;
 import org.yaroslaavl.recruitingservice.mapper.ReportSystemMapper;
 import org.yaroslaavl.recruitingservice.service.ReportSystemService;
+import org.yaroslaavl.recruitingservice.service.outbox.DomainEventPublisher;
 import org.yaroslaavl.recruitingservice.util.NotificationStore;
 
 import java.time.LocalDateTime;
@@ -46,7 +46,7 @@ public class ReportSystemServiceImpl implements ReportSystemService {
     private final UserFeignClient userFeignClient;
     private final SecurityContextServiceImpl securityContextService;
     private final VacancyRepository vacancyRepository;
-    private final RecruitingAppNotificationEventPublisher publisher;
+    private final DomainEventPublisher publisher;
     private static final Integer REPORT_TIME_SPAN_DAYS = 7;
 
     /**
@@ -101,7 +101,7 @@ public class ReportSystemServiceImpl implements ReportSystemService {
                     .build();
 
             reportSystemRepository.save(reportSystem);
-            publisher.publishInAppNotification(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_REPORTED", Map.of("vacancyTitle", vacancy.getTitle(), "reason", reportRequestDto.vacancyReportReason().name())));
+            publisher.saveEvent(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_REPORTED", Map.of("vacancyTitle", vacancy.getTitle(), "reason", reportRequestDto.vacancyReportReason().name())));
         } else {
             log.info("User with id '{}' is not approved", userId);
             throw new UserAccountApprovedException("User is not approved");

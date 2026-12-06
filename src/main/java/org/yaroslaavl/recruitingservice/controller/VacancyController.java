@@ -14,11 +14,12 @@ import org.yaroslaavl.recruitingservice.dto.request.VacancyRequestDto;
 import org.yaroslaavl.recruitingservice.dto.request.VacancyUpdateRequestDto;
 import org.yaroslaavl.recruitingservice.dto.response.VacancyResponseDto;
 import org.yaroslaavl.recruitingservice.dto.response.list.PageShortDto;
+import org.yaroslaavl.recruitingservice.dto.response.list.TopCompanyVacancyDto;
 import org.yaroslaavl.recruitingservice.dto.response.list.VacancyShortDto;
 import org.yaroslaavl.recruitingservice.service.VacancyService;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -85,10 +86,15 @@ public class VacancyController {
         return ResponseEntity.ok(vacancyService.getCompanyVacancies(id, pageable));
     }
 
+    @GetMapping("/{id}/company/top")
+    @PreAuthorize("permitAll()")
+    public ResponseEntity<List<TopCompanyVacancyDto>> getTopCompanyVacancies(@PathVariable("id") UUID id) {
+        return ResponseEntity.ok(vacancyService.getTopCompanyVacancies(id));
+    }
+
     @GetMapping("/count")
     @PreAuthorize("permitAll()")
     public ResponseEntity<Map<UUID, Long>> getCompanyVacanciesCount(@RequestParam("ids") Set<UUID> ids) {
         return ResponseEntity.ok(vacancyService.countCompanyVacancies(ids));
     }
 }
-

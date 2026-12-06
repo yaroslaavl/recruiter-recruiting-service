@@ -1,17 +1,19 @@
 package org.yaroslaavl.recruitingservice.service.impl;
 
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.yaroslaavl.recruitingservice.broker.RecruitingAppNotificationEventPublisher;
 import org.yaroslaavl.recruitingservice.database.entity.enums.*;
 import org.yaroslaavl.recruitingservice.dto.request.VacancyUpdateRequestDto;
 import org.yaroslaavl.recruitingservice.dto.response.VacancyResponseDto;
 import org.yaroslaavl.recruitingservice.dto.response.list.PageShortDto;
+import org.yaroslaavl.recruitingservice.dto.response.list.TopCompanyVacancyDto;
 import org.yaroslaavl.recruitingservice.dto.response.list.VacancyShortDto;
 import org.yaroslaavl.recruitingservice.exception.CreationFailedException;
 import org.yaroslaavl.recruitingservice.database.entity.Vacancy;
@@ -23,6 +25,7 @@ import org.yaroslaavl.recruitingservice.mapper.VacancyMapper;
 import org.yaroslaavl.recruitingservice.service.SecurityContextService;
 import org.yaroslaavl.recruitingservice.service.VacancyService;
 import org.yaroslaavl.recruitingservice.feignClient.user.UserFeignClient;
+import org.yaroslaavl.recruitingservice.service.outbox.DomainEventPublisher;
 import org.yaroslaavl.recruitingservice.util.NotificationStore;
 
 import java.time.LocalDate;
@@ -40,7 +43,7 @@ public class VacancyServiceImpl implements VacancyService {
     private final VacancyRepository vacancyRepository;
     private final SecurityContextService securityContextService;
     private final UserFeignClient userFeignClient;
-    private final RecruitingAppNotificationEventPublisher publisher;
+    private final DomainEventPublisher publisher;
 
     /**
      * Creates a new vacancy based on the provided vacancy request data.
@@ -72,7 +75,7 @@ public class VacancyServiceImpl implements VacancyService {
             Vacancy vacancy = vacancyRepository.saveAndFlush(entity);
             log.info("Created vacancy: {}", entity.getId());
 
-            publisher.publishInAppNotification(NotificationStore.inAppNotification(null, recruiterKeyId, String.valueOf(entity.getId()), "VACANCY_CREATED", Map.of( "vacancyTitle", vacancy.getTitle(), "createdAt", vacancy.getCreatedAt().toString())));
+            publisher.saveEvent(NotificationStore.inAppNotification(null, recruiterKeyId, String.valueOf(entity.getId()), "VACANCY_CREATED", Map.of( "vacancyTitle", vacancy.getTitle(), "createdAt", vacancy.getCreatedAt().toString())));
         } catch (Exception e) {
             log.error("Failed to create vacancy: {}", vacancyRequestDto, e);
             throw new CreationFailedException("Failed to create vacancy");
@@ -204,6 +207,29 @@ public class VacancyServiceImpl implements VacancyService {
                 companyVacancies.getTotalPages(),
                 companyVacancies.getNumber(),
                 companyVacancies.getSize());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TopCompanyVacancyDto> getTopCompanyVacancies(UUID companyId) {
+        log.info("Getting top 3 vacancies by application count for company with id: {}", companyId);
+
+        List<VacancyRepository.VacancyApplicationCount> topVacancies =
+                vacancyRepository.findTopCompanyVacanciesByApplications(companyId, PageRequest.of(0, 3));
+
+        if (topVacancies.isEmpty()) {
+            log.info("No active vacancies found for company with id: {}", companyId);
+            return Collections.emptyList();
+        }
+
+        Map<UUID, CompanyPreviewFeignDto> previewInfo = userFeignClient.previewInfo(Set.of(companyId));
+        List<TopCompanyVacancyDto> result = topVacancies.stream()
+                .map(entry -> new TopCompanyVacancyDto(
+                        vacancyMapper.toShortDto(entry.getVacancy(), previewInfo), entry.getApplicationCount()))
+                .toList();
+
+        log.info("Found {} top vacancies for company with id: {}", result.size(), companyId);
+        return result;
     }
 
     /**

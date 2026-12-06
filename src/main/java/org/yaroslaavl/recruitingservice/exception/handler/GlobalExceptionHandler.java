@@ -11,12 +11,18 @@ import org.yaroslaavl.recruitingservice.exception.CandidateAlreadyAppliedExcepti
 import org.yaroslaavl.recruitingservice.exception.ErrorType;
 import org.yaroslaavl.recruitingservice.exception.MaxReportsPerTimeSpanException;
 import org.yaroslaavl.recruitingservice.exception.VacancyAlreadyReportedException;
+import org.yaroslaavl.recruitingservice.exception.VacancyIsNotActiveException;
 import org.yaroslaavl.recruitingservice.exception.response.ErrorResponse;
 
 import java.time.LocalDateTime;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(VacancyIsNotActiveException.class)
+    public ResponseEntity<ErrorResponse<Void>> handleVacancyIsNotActiveException(VacancyIsNotActiveException exception) {
+        return ResponseEntity.badRequest().body(new ErrorResponse<>(exception.getMessage(), null));
+    }
 
     @ExceptionHandler(value = MaxReportsPerTimeSpanException.class)
     public ResponseEntity<ErrorResponse<ReportSystemLimitInfo>> handleMaxReportsPerTimeSpanException(MaxReportsPerTimeSpanException mr) {

@@ -12,7 +12,6 @@ import org.yaroslaavl.recruitingservice.database.entity.enums.PositionLevel;
 import org.yaroslaavl.recruitingservice.database.entity.enums.WorkMode;
 import org.yaroslaavl.recruitingservice.database.entity.enums.Workload;
 
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +20,11 @@ import java.util.UUID;
 
 @Repository
 public interface VacancyRepository extends JpaRepository<Vacancy, UUID> {
+
+    interface VacancyApplicationCount {
+        Vacancy getVacancy();
+        Long getApplicationCount();
+    }
 
     @Query("""
     SELECT v FROM Vacancy v
@@ -97,6 +101,16 @@ public interface VacancyRepository extends JpaRepository<Vacancy, UUID> {
     AND v.status = org.yaroslaavl.recruitingservice.database.entity.enums.VacancyStatus.ENABLED
     """)
     Page<Vacancy> getCompanyVacancies(UUID companyId, Pageable pageable);
+
+    @Query("""
+    SELECT v AS vacancy, COUNT(app) AS applicationCount FROM Vacancy v
+    LEFT JOIN Application app ON app.vacancy = v
+    WHERE v.companyId = :companyId
+    AND v.status = org.yaroslaavl.recruitingservice.database.entity.enums.VacancyStatus.ENABLED
+    GROUP BY v
+    ORDER BY COUNT(app) DESC, v.createdAt DESC, v.id ASC
+    """)
+    List<VacancyApplicationCount> findTopCompanyVacanciesByApplications(UUID companyId, Pageable pageable);
 
     @Query("""
     SELECT v FROM Vacancy v

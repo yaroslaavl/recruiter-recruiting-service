@@ -5,10 +5,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.yaroslaavl.recruitingservice.broker.RecruitingAppNotificationEventPublisher;
 import org.yaroslaavl.recruitingservice.database.entity.Vacancy;
 import org.yaroslaavl.recruitingservice.database.entity.enums.VacancyStatus;
 import org.yaroslaavl.recruitingservice.database.repository.VacancyRepository;
+import org.yaroslaavl.recruitingservice.service.outbox.DomainEventPublisher;
 import org.yaroslaavl.recruitingservice.util.NotificationStore;
 
 import java.time.Duration;
@@ -29,7 +31,7 @@ public class VacancyScheduler {
     private Duration vacancyTimeExpiration;
 
     private final VacancyRepository vacancyRepository;
-    private final RecruitingAppNotificationEventPublisher publisher;
+    private final DomainEventPublisher publisher;
 
     /**
      * Checks and updates the activation status of vacancies that are not currently active.
@@ -49,6 +51,7 @@ public class VacancyScheduler {
      * recruiters for vacancies whose status has been updated.
      */
     @Scheduled(fixedDelay = 60000)
+    @Transactional
     public void checkVacancyActivationStatus() {
         log.info("Checking vacancy status");
 
@@ -74,7 +77,7 @@ public class VacancyScheduler {
 
                 changedVacancies.add(vacancy);
                 log.info("Vacancy with id '{}' is now enabled", vacancy.getId());
-                publisher.publishInAppNotification(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_OPENED_FOR_APPLICATIONS", Map.of("vacancyTitle", vacancy.getTitle(),
+                publisher.saveEvent(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_OPENED_FOR_APPLICATIONS", Map.of("vacancyTitle", vacancy.getTitle(),
                         "applicationDeadline", vacancyTimeExpiration.toString())));
             }
         }
@@ -101,6 +104,7 @@ public class VacancyScheduler {
      * 5. Notifications to recruiters may be triggered for vacancies whose status has been updated.
      */
     @Scheduled(fixedDelay = 60000)
+    @Transactional
     public void checkVacancyReportsStatusAndExpirationTime() {
         log.info("Checking vacancy reports status");
 
@@ -140,9 +144,9 @@ public class VacancyScheduler {
             }
 
             if (isChanged && isExpired) {
-                publisher.publishInAppNotification(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_EXPIRED", Map.of("vacancyTitle", vacancy.getTitle(), "expiredAt", LocalDateTime.now().toString())));
+                publisher.saveEvent(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_EXPIRED", Map.of("vacancyTitle", vacancy.getTitle(), "expiredAt", LocalDateTime.now().toString())));
             } else if (isChanged) {
-                publisher.publishInAppNotification(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_TEMPORARY_BLOCKED", Map.of("vacancyTitle", vacancy.getTitle(), "reports", maxReportCount.toString())));
+                publisher.saveEvent(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_TEMPORARY_BLOCKED", Map.of("vacancyTitle", vacancy.getTitle(), "reports", maxReportCount.toString())));
             }
         }
 

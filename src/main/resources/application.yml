@@ -1,14 +1,50 @@
+server:
+  port: 8083
+
 spring:
-  cloud:
-    consul:
-      host: localhost
-      port: 8500
-      discovery:
-        enabled: true
-      config:
-        enabled: true
-        format: yaml
-  config:
-    import: 'consul:'
   application:
     name: recruiting-service
+  flyway:
+    enabled: true
+    create-schemas: true
+    baseline-on-migrate: true
+    default-schema: recruiting_data
+    locations: classpath:db/migration
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+      database-platform: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: recruiting_data
+
+vacancy:
+  max_report_count: 5
+  max_reports_by_user_within_time_span: 3
+  time_expiration: P30D
+
+rabbitmq:
+  recruiting:
+    exchange: recruiting-exchange
+    queues:
+      dead-letter:
+        queue:
+          name: recruiting-dlq
+      start:
+        name: recruiting-queue
+        routing-key: recruiting-routing-key
+        arguments:
+          x-dead-letter-exchange: recruiting-dlx-exchange
+          x-dead-letter-routing-key: recruiting-dlq-routing-key
+          x-message-ttl: 60000
+          x-max-length: 1000
+
+keycloak:
+  recruiting-service:
+    realm: recruiter-app
+    client_id: ${KEYCLOAK_RECRUITING_CLIENT_ID:recruiting-service}
+    client_secret: ${KEYCLOAK_RECRUITING_CLIENT_SECRET}
+    urls:
+      token: ${KEYCLOAK_TOKEN_URL:http://localhost:9090/realms/recruiter-app/protocol/openid-connect/token}
