@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.yaroslaavl.recruitingservice.broker.RecruitingAppNotificationEventPublisher;
 import org.yaroslaavl.recruitingservice.database.entity.Vacancy;
 import org.yaroslaavl.recruitingservice.database.entity.enums.VacancyStatus;
 import org.yaroslaavl.recruitingservice.database.repository.VacancyRepository;
@@ -77,7 +76,7 @@ public class VacancyScheduler {
 
                 changedVacancies.add(vacancy);
                 log.info("Vacancy with id '{}' is now enabled", vacancy.getId());
-                publisher.saveEvent(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_OPENED_FOR_APPLICATIONS", Map.of("vacancyTitle", vacancy.getTitle(),
+                publisher.saveNotificationEvent(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_OPENED_FOR_APPLICATIONS", Map.of("vacancyTitle", vacancy.getTitle(),
                         "applicationDeadline", vacancyTimeExpiration.toString())));
             }
         }
@@ -144,9 +143,9 @@ public class VacancyScheduler {
             }
 
             if (isChanged && isExpired) {
-                publisher.saveEvent(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_EXPIRED", Map.of("vacancyTitle", vacancy.getTitle(), "expiredAt", LocalDateTime.now().toString())));
+                publisher.saveNotificationEvent(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_EXPIRED", Map.of("vacancyTitle", vacancy.getTitle(), "expiredAt", LocalDateTime.now().toString())));
             } else if (isChanged) {
-                publisher.saveEvent(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_TEMPORARY_BLOCKED", Map.of("vacancyTitle", vacancy.getTitle(), "reports", maxReportCount.toString())));
+                publisher.saveNotificationEvent(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_TEMPORARY_BLOCKED", Map.of("vacancyTitle", vacancy.getTitle(), "reports", maxReportCount.toString())));
             }
         }
 

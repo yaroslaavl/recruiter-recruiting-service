@@ -24,5 +24,8 @@ public enum RecruitingSystemStatus {
     NEW,
 
     //APPLICATION AND REPORT SYSTEM
-    REJECTED
+    REJECTED,
+
+    //COMMUNICATION
+    CHAT_CREATING
 }

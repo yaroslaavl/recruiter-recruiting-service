@@ -1,0 +1,3 @@
+ALTER TABLE recruiting_data.outbox
+    ADD COLUMN event_type VARCHAR(32) NOT NULL DEFAULT 'NOTIFICATION';
+

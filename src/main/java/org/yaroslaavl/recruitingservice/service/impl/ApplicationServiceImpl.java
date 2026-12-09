@@ -8,7 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.yaroslaavl.recruitingservice.broker.RecruitingAppNotificationEventPublisher;
+import org.yaroslaavl.recruitingservice.broker.dto.ChatCreationRequested;
 import org.yaroslaavl.recruitingservice.database.entity.Application;
 import org.yaroslaavl.recruitingservice.database.entity.ApplicationHistory;
 import org.yaroslaavl.recruitingservice.database.entity.Vacancy;
@@ -59,6 +59,7 @@ public class ApplicationServiceImpl implements ApplicationService {
             RecruitingSystemStatus.VIEWED, EnumSet.of(
                     RecruitingSystemStatus.IN_PROGRESS,
                     RecruitingSystemStatus.REJECTED,
+                    RecruitingSystemStatus.CHAT_CREATING,
                     RecruitingSystemStatus.NO_MORE_INTERESTS),
             RecruitingSystemStatus.IN_PROGRESS, EnumSet.of(
                     RecruitingSystemStatus.ACCEPTED,
@@ -154,7 +155,7 @@ public class ApplicationServiceImpl implements ApplicationService {
             applicationHistoryChanger(newApplication, RecruitingSystemStatus.NEW, true);
         }
 
-        publisher.saveEvent(NotificationStore.inAppNotification(null, candidateKeyId, String.valueOf(applicationSendId), "APPLICATION_SUBMITTED", Map.of("vacancyTitle", vacancy.getTitle(), "submittedAt",  LocalDateTime.now().toString())));
+        publisher.saveNotificationEvent(NotificationStore.inAppNotification(null, candidateKeyId, String.valueOf(applicationSendId), "APPLICATION_SUBMITTED", Map.of("vacancyTitle", vacancy.getTitle(), "submittedAt",  LocalDateTime.now().toString())));
     }
 
     /**
@@ -275,21 +276,51 @@ public class ApplicationServiceImpl implements ApplicationService {
         if (isApproved) {
             application.getVacancy().setStatus(VacancyStatus.ARCHIVED);
             vacancyRepository.save(application.getVacancy());
-            publisher.saveEvent(NotificationStore.inAppNotification(null, application.getCandidateId(), String.valueOf(application.getId()), "APPLICATION_APPROVED",
+            publisher.saveNotificationEvent(NotificationStore.inAppNotification(null, application.getCandidateId(), String.valueOf(application.getId()), "APPLICATION_APPROVED",
                     Map.of("vacancyTitle", application.getVacancy().getTitle(),
                             "approvedAt", LocalDateTime.now().toString())));
         }
 
         if (!isApproved) {
-            publisher.saveEvent(NotificationStore.inAppNotification(null, application.getCandidateId(), String.valueOf(application.getId()), "APPLICATION_STATUS_CHANGED",
+            publisher.saveNotificationEvent(NotificationStore.inAppNotification(null, application.getCandidateId(), String.valueOf(application.getId()), "APPLICATION_STATUS_CHANGED",
                     Map.of("vacancyTitle", application.getVacancy().getTitle(),
                             "oldStatus", application.getStatus().toString(),
                             "newStatus", newStatus.toString(),
                             "changedAt", LocalDateTime.now().toString())));
         }
         applicationRepository.save(application);
+        if (newStatus == RecruitingSystemStatus.CHAT_CREATING) {
+            publisher.saveChatCreationEvent(new ChatCreationRequested(application.getId(),
+                    application.getCandidateId(), application.getVacancy().getRecruiterId(), "Recruiter"));
+        }
     }
 
+    @Override
+    @Transactional
+    public void completeChatCreation(UUID applicationId, boolean isProcessed) {
+        Application application = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new EntityNotFoundException("Application with id: " + applicationId + " not found"));
+
+        if (application.getStatus() != RecruitingSystemStatus.CHAT_CREATING) {
+            log.info("Ignoring chat creation result for application {} in status {}", applicationId, application.getStatus());
+            return;
+        }
+
+        RecruitingSystemStatus nextStatus = isProcessed
+                ? RecruitingSystemStatus.IN_PROGRESS
+                : RecruitingSystemStatus.VIEWED;
+
+        ApplicationHistory history = new ApplicationHistory();
+        history.setApplication(application);
+        history.setOldStatus(RecruitingSystemStatus.CHAT_CREATING);
+        history.setNewStatus(nextStatus);
+        history.setChangedAt(LocalDateTime.now());
+        history.setChangedBy("system");
+
+        application.setStatus(nextStatus);
+        applicationHistoryRepository.save(history);
+        applicationRepository.save(application);
+    }
     @Override
     public PageShortDto<CandidateApplicationsShortDto> getMyApplications(Pageable pageable) {
         Page<Application> applications
@@ -312,13 +343,6 @@ public class ApplicationServiceImpl implements ApplicationService {
                 applications.getNumber(),
                 applications.getSize()
         );
-    }
-
-    @Override
-    public boolean isOpenedForChatting(UUID applicationId) {
-        Application application = applicationRepository.findById(applicationId)
-                .orElseThrow(() -> new EntityNotFoundException("Application with id: " + applicationId + " not found"));
-       return application.getStatus() == RecruitingSystemStatus.IN_PROGRESS;
     }
 
     @Override
