@@ -23,9 +23,9 @@ public interface ApplicationService {
 
     void changeApplicationStatus(UUID applicationId, RecruitingSystemStatus newStatus);
 
-    PageShortDto<CandidateApplicationsShortDto> getMyApplications(Pageable pageable);
+    void completeChatCreation(UUID applicationId, boolean isProcessed);
 
-    boolean isOpenedForChatting(UUID applicationId);
+    PageShortDto<CandidateApplicationsShortDto> getMyApplications(Pageable pageable);
 
     List<ApplicationChatInfo> getPreviewApplicationInfo(Set<UUID> applicationIds);
 }

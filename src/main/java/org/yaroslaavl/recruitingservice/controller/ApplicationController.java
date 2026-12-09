@@ -69,12 +69,6 @@ public class ApplicationController {
         return ResponseEntity.ok(applicationService.getMyApplications(pageable));
     }
 
-    @GetMapping("/chat-open")
-    @PreAuthorize("hasRole('INTERNAL_SERVICE')")
-    public boolean isOpenedForChatting(@RequestParam("applicationId") UUID applicationId) {
-        return applicationService.isOpenedForChatting(applicationId);
-    }
-
     @GetMapping("/chat-previews")
     @PreAuthorize("hasRole('INTERNAL_SERVICE')")
     public ResponseEntity<List<ApplicationChatInfo>> getPreviewApplications(@RequestParam("applicationIds") Set<UUID> applicationIds) {

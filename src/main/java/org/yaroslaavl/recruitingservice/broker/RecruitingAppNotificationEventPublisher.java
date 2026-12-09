@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
-import org.yaroslaavl.recruitingservice.broker.dto.EventDto;
+import org.yaroslaavl.recruitingservice.broker.dto.NotificationEventDto;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -19,10 +19,10 @@ public class RecruitingAppNotificationEventPublisher {
     @Value("${kafka.topics.notification}")
     private String notificationTopic;
 
-    private final KafkaTemplate<String, EventDto> kafkaTemplate;
+    private final KafkaTemplate<String, NotificationEventDto> notificationKafkaTemplate;
 
-    public void publishInAppNotification(EventDto event) {
-        CompletableFuture<SendResult<String, EventDto>> future = kafkaTemplate.send(notificationTopic, event.notification().targetUserId(), event)
+    public void publishInAppNotificationEvent(NotificationEventDto event) {
+        CompletableFuture<SendResult<String, NotificationEventDto>> future = notificationKafkaTemplate.send(notificationTopic, event.notification().targetUserId(), event)
                 .whenComplete((result, exception) -> {
                     if (exception != null) {
                         log.error("Failed to publish event {}",

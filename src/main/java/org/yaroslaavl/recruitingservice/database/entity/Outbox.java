@@ -6,6 +6,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
+import org.yaroslaavl.recruitingservice.database.entity.enums.OutboxEventType;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -26,6 +27,10 @@ public class Outbox  {
     @Column(nullable = false)
     @JdbcTypeCode(SqlTypes.JSON)
     private String payload;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "event_type", nullable = false)
+    private OutboxEventType eventType;
 
     @Column(nullable = false)
     private Integer attemptCount;

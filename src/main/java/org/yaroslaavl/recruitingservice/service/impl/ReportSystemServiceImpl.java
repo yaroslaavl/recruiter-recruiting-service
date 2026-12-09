@@ -101,7 +101,7 @@ public class ReportSystemServiceImpl implements ReportSystemService {
                     .build();
 
             reportSystemRepository.save(reportSystem);
-            publisher.saveEvent(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_REPORTED", Map.of("vacancyTitle", vacancy.getTitle(), "reason", reportRequestDto.vacancyReportReason().name())));
+            publisher.saveNotificationEvent(NotificationStore.inAppNotification(null, vacancy.getRecruiterId(), String.valueOf(vacancy.getId()), "VACANCY_REPORTED", Map.of("vacancyTitle", vacancy.getTitle(), "reason", reportRequestDto.vacancyReportReason().name())));
         } else {
             log.info("User with id '{}' is not approved", userId);
             throw new UserAccountApprovedException("User is not approved");

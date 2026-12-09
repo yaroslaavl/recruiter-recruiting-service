@@ -8,6 +8,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.yaroslaavl.recruitingservice.database.entity.Outbox;
+import org.yaroslaavl.recruitingservice.database.entity.enums.OutboxEventType;
 import org.yaroslaavl.recruitingservice.database.repository.OutboxRepository;
 import org.yaroslaavl.recruitingservice.service.outbox.DomainEventPublisher;
 import org.yaroslaavl.recruitingservice.service.outbox.OutboxProcessor;
@@ -30,7 +31,11 @@ public class OutboxPublisherJob {
 
         for (Outbox outbox : message) {
             try {
-                processor.process(new DomainEventPublisher.OutboxEvent(outbox.getId(), outbox.getPayload()));
+                if (outbox.getEventType() == OutboxEventType.NOTIFICATION) {
+                    processor.processNotification(new DomainEventPublisher.OutboxEvent(outbox.getId(), outbox.getPayload()));
+                } else {
+                    processor.processCommunication(new DomainEventPublisher.OutboxEvent(outbox.getId(), outbox.getPayload()));
+                }
             } catch (Exception e) {
                 TransactionTemplate transaction = new TransactionTemplate(transactionManager);
                 transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);

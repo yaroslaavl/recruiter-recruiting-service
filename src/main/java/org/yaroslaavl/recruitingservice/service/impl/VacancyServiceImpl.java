@@ -8,7 +8,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.yaroslaavl.recruitingservice.broker.RecruitingAppNotificationEventPublisher;
 import org.yaroslaavl.recruitingservice.database.entity.enums.*;
 import org.yaroslaavl.recruitingservice.dto.request.VacancyUpdateRequestDto;
 import org.yaroslaavl.recruitingservice.dto.response.VacancyResponseDto;
@@ -75,7 +74,7 @@ public class VacancyServiceImpl implements VacancyService {
             Vacancy vacancy = vacancyRepository.saveAndFlush(entity);
             log.info("Created vacancy: {}", entity.getId());
 
-            publisher.saveEvent(NotificationStore.inAppNotification(null, recruiterKeyId, String.valueOf(entity.getId()), "VACANCY_CREATED", Map.of( "vacancyTitle", vacancy.getTitle(), "createdAt", vacancy.getCreatedAt().toString())));
+            publisher.saveNotificationEvent(NotificationStore.inAppNotification(null, recruiterKeyId, String.valueOf(entity.getId()), "VACANCY_CREATED", Map.of( "vacancyTitle", vacancy.getTitle(), "createdAt", vacancy.getCreatedAt().toString())));
         } catch (Exception e) {
             log.error("Failed to create vacancy: {}", vacancyRequestDto, e);
             throw new CreationFailedException("Failed to create vacancy");
