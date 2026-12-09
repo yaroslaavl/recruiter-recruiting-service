@@ -25,21 +25,12 @@ vacancy:
   max_reports_by_user_within_time_span: 3
   time_expiration: P30D
 
-rabbitmq:
-  recruiting:
-    exchange: recruiting-exchange
-    queues:
-      dead-letter:
-        queue:
-          name: recruiting-dlq
-      start:
-        name: recruiting-queue
-        routing-key: recruiting-routing-key
-        arguments:
-          x-dead-letter-exchange: recruiting-dlx-exchange
-          x-dead-letter-routing-key: recruiting-dlq-routing-key
-          x-message-ttl: 60000
-          x-max-length: 1000
+kafka:
+  replicas: ${KAFKA_REPLICAS}
+  partitions: ${KAFKA_PARTITIONS}
+  topics:
+    notification: recruiting-notification-created-event
+    communication: communication-chat-created-event
 
 keycloak:
   recruiting-service:
