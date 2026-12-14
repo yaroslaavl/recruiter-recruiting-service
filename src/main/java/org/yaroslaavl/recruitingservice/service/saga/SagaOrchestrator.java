@@ -7,12 +7,11 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
-import org.yaroslaavl.recruitingservice.broker.dto.ChatCreationEventDto;
-import org.yaroslaavl.recruitingservice.broker.dto.ChatCreationRequested;
-import org.yaroslaavl.recruitingservice.broker.dto.ChatCreationResultEventDto;
-import org.yaroslaavl.recruitingservice.broker.dto.NotificationEventDto;
+import org.yaroslaavl.eventcontract.avro.ChatCreationEvent;
+import org.yaroslaavl.eventcontract.avro.ChatCreationResultEvent;
 import org.yaroslaavl.recruitingservice.service.ApplicationService;
 
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -25,24 +24,24 @@ public class SagaOrchestrator {
     private String communicationChatTopic;
 
     private final ApplicationService applicationService;
-    private final KafkaTemplate<String, ChatCreationEventDto> kafkaTemplate;
+    private final KafkaTemplate<String, ChatCreationEvent> kafkaTemplate;
 
-    public void publishChatCreationEvent(ChatCreationEventDto event) {
-        CompletableFuture<SendResult<String, ChatCreationEventDto>> future = kafkaTemplate.send(communicationChatTopic, String.valueOf(event.eventID()), event)
+    public void publishChatCreationEvent(ChatCreationEvent event) {
+        CompletableFuture<SendResult<String, ChatCreationEvent>> future = kafkaTemplate.send(communicationChatTopic, event.getEventID(), event)
                 .whenComplete((result, exception) -> {
                     if (exception != null) {
                         log.error("Failed to publish event {}",
-                                event.eventID(), exception);
+                                event.getEventID(), exception);
                     } else {
                         log.info("Event {} published successfully",
-                                event.eventID());
+                                event.getEventID());
                     }
                 });
         future.orTimeout(10, TimeUnit.SECONDS).join();
     }
 
     @KafkaListener(topics = "${kafka.topics.chat-creation-result}")
-    public void handleChatCreationResult(ChatCreationResultEventDto event) {
-        applicationService.completeChatCreation(event.eventID(), event.isProcessed());
+    public void handleChatCreationResult(ChatCreationResultEvent event) {
+        applicationService.completeChatCreation(UUID.fromString(event.getEventID()), event.getIsProcessed());
     }
 }

@@ -8,7 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.yaroslaavl.recruitingservice.broker.dto.ChatCreationRequested;
+import org.yaroslaavl.eventcontract.avro.ChatCreationRequested;
 import org.yaroslaavl.recruitingservice.database.entity.Application;
 import org.yaroslaavl.recruitingservice.database.entity.ApplicationHistory;
 import org.yaroslaavl.recruitingservice.database.entity.Vacancy;
@@ -290,8 +290,12 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
         applicationRepository.save(application);
         if (newStatus == RecruitingSystemStatus.CHAT_CREATING) {
-            publisher.saveChatCreationEvent(new ChatCreationRequested(application.getId(),
-                    application.getCandidateId(), application.getVacancy().getRecruiterId(), "Recruiter"));
+            publisher.saveChatCreationEvent(ChatCreationRequested.newBuilder()
+                    .setApplicationId(application.getId().toString())
+                    .setCandidateId(application.getCandidateId())
+                    .setRecruiterId(application.getVacancy().getRecruiterId())
+                    .setFullName("Recruiter")
+                    .build());
         }
     }
 
