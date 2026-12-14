@@ -7,10 +7,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.yaroslaavl.recruitingservice.broker.RecruitingAppNotificationEventPublisher;
-import org.yaroslaavl.recruitingservice.broker.dto.ChatCreationEventDto;
-import org.yaroslaavl.recruitingservice.broker.dto.ChatCreationRequested;
-import org.yaroslaavl.recruitingservice.broker.dto.NotificationEventDto;
-import org.yaroslaavl.recruitingservice.broker.dto.NotificationDto;
+import org.yaroslaavl.eventcontract.avro.ChatCreationEvent;
+import org.yaroslaavl.eventcontract.avro.ChatCreationRequested;
+import org.yaroslaavl.eventcontract.avro.NotificationEvent;
+import org.yaroslaavl.eventcontract.avro.Notification;
 import org.yaroslaavl.recruitingservice.database.repository.OutboxRepository;
 import org.yaroslaavl.recruitingservice.service.saga.SagaOrchestrator;
 
@@ -28,11 +28,14 @@ public class OutboxProcessor {
         try {
             var notification = objectMapper.readValue(
                     event.payload(),
-                    NotificationDto.class
+                    Notification.class
             );
 
             publisher.publishInAppNotificationEvent(
-                    new NotificationEventDto(event.eventID(), notification)
+                    NotificationEvent.newBuilder()
+                            .setEventID(event.eventID().toString())
+                            .setNotification(notification)
+                            .build()
             );
 
             repository.deleteById(event.eventID());
@@ -50,7 +53,10 @@ public class OutboxProcessor {
             );
 
             orchestrator.publishChatCreationEvent(
-                    new ChatCreationEventDto(event.eventID(), chatCreationRequested)
+                    ChatCreationEvent.newBuilder()
+                            .setEventID(event.eventID().toString())
+                            .setChatCreationRequested(chatCreationRequested)
+                            .build()
             );
 
             repository.deleteById(event.eventID());

@@ -1,21 +1,21 @@
 package org.yaroslaavl.recruitingservice.util;
 
 import lombok.experimental.UtilityClass;
-import org.yaroslaavl.recruitingservice.broker.dto.NotificationDto;
+import org.yaroslaavl.eventcontract.avro.Notification;
 
 import java.util.Map;
 
 @UtilityClass
 public class NotificationStore {
 
-    public static NotificationDto inAppNotification(String userId, String targetUserId, String entityId, String entityType, Map<String, String> properties) {
-        return NotificationDto.builder()
-                .userId(userId)
-                .targetUserId(targetUserId)
-                .entityId(entityId)
-                .entityType(entityType)
-                .notificationType("DASHBOARD_APP")
-                .contentVariables(properties)
+    public static Notification inAppNotification(String userId, String targetUserId, String entityId, String entityType, Map<String, String> properties) {
+        return Notification.newBuilder()
+                .setUserId(userId)
+                .setTargetUserId(targetUserId)
+                .setEntityId(entityId)
+                .setEntityType(entityType)
+                .setNotificationType("DASHBOARD_APP")
+                .setContentVariables(properties)
                 .build();
     }
 }

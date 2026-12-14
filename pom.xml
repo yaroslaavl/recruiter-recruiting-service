@@ -149,7 +149,7 @@
         </dependency>
         <dependency>
             <groupId>org.yaroslaavl</groupId>
-            <artifactId>event-contract</artifactId>
+            <artifactId>recruiter-event-contract</artifactId>
             <version>0.0.1-SNAPSHOT</version>
         </dependency>
     </dependencies>
