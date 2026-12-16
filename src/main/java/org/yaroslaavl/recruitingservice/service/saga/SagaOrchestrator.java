@@ -27,7 +27,7 @@ public class SagaOrchestrator {
     private final KafkaTemplate<String, ChatCreationEvent> kafkaTemplate;
 
     public void publishChatCreationEvent(ChatCreationEvent event) {
-        CompletableFuture<SendResult<String, ChatCreationEvent>> future = kafkaTemplate.send(communicationChatTopic, event.getEventID(), event)
+        CompletableFuture<SendResult<String, ChatCreationEvent>> future = kafkaTemplate.send(communicationChatTopic, event.getChatCreationRequested().getApplicationId(), event)
                 .whenComplete((result, exception) -> {
                     if (exception != null) {
                         log.error("Failed to publish event {}",
